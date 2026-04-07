@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Multilingual Translator</title>
+<style>
+/* ── RESET ──────────────────────────────────────────────────── */
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{font-size:16px}
+body{font-family:'Inter','Segoe UI',system-ui,sans-serif;background:#fff;color:#111827;min-height:100vh}
+button{cursor:pointer;font-family:inherit}
+input,textarea,select{font-family:inherit}
+a{color:inherit;text-decoration:none}
+.hidden{display:none!important}
+
+/* ── NAVBAR ─────────────────────────────────────────────────── */
+.navbar{height:64px;background:#fff;border-bottom:1px solid #E5E7EB;display:flex;align-items:center;justify-content:space-between;padding:0 24px;position:sticky;top:0;z-index:100;gap:16px}
+.nav-left{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.nav-logo-icon{width:28px;height:28px;color:#2563EB}
+.nav-logo-text{font-size:18px;font-weight:700;color:#111827;white-space:nowrap}
+.nav-center{display:flex;gap:4px}
+.nav-tab{padding:7px 16px;border-radius:6px;border:none;background:none;font-size:14px;font-weight:500;color:#6B7280;transition:all .15s}
+.nav-tab:hover{background:#F3F4F6;color:#111827}
+.nav-tab.active{background:#2563EB;color:#fff}
+.nav-right{flex-shrink:0}
+.btn-outline{padding:7px 16px;border:1.5px solid #2563EB;border-radius:6px;background:none;font-size:14px;font-weight:500;color:#2563EB;transition:all .15s}
+.btn-outline:hover{background:#EFF6FF}
+
+/* ── PAGE LAYOUT ─────────────────────────────────────────────── */
+.page{display:none}.page.active{display:block}
+.page-wrap{max-width:1100px;margin:0 auto;padding:28px 20px}
+
+/* ── PRIMARY BUTTON ──────────────────────────────────────────── */
+.btn-primary{background:#2563EB;color:#fff;border:none;border-radius:6px;padding:10px 24px;font-size:14px;font-weight:500;transition:background .15s}
+.btn-primary:hover{background:#1D4ED8}
+.btn-primary:disabled{background:#D1D5DB;color:#9CA3AF;cursor:default}
+.btn-sm{padding:6px 14px;font-size:13px}
+.btn-danger{background:#fff;color:#DC2626;border:1.5px solid #FECACA;border-radius:6px;padding:7px 14px;font-size:13px;font-weight:500}
+.btn-danger:hover{background:#FEF2F2}
+
+/* ── LANGUAGE ROW ────────────────────────────────────────────── */
+.lang-row{display:flex;align-items:center;gap:12px;margin-bottom:6px;flex-wrap:wrap}
+
+/* Custom searchable dropdown */
+.lang-wrapper{position:relative}
+.lang-pill{display:flex;align-items:center;gap:8px;padding:9px 14px;background:#F3F4F6;border:none;border-radius:20px;font-size:14px;font-weight:500;color:#111827;min-width:180px;transition:background .15s;white-space:nowrap}
+.lang-pill:hover{background:#E5E7EB}
+.lang-pill .chevron{margin-left:auto;font-size:11px;color:#6B7280}
+.lang-panel{position:absolute;top:calc(100% + 6px);left:0;background:#fff;border:1px solid #E5E7EB;border-radius:10px;box-shadow:0 4px 20px rgba(0,0,0,0.12);z-index:300;width:280px;display:none}
+.lang-panel.open{display:block}
+.lang-search-wrap{padding:10px 10px 8px}
+.lang-search-wrap input{width:100%;border:1px solid #E5E7EB;border-radius:6px;padding:7px 12px;font-size:13px;outline:none}
+.lang-search-wrap input:focus{border-color:#2563EB}
+.lang-opts{max-height:300px;overflow-y:auto}
+.lang-opts::-webkit-scrollbar{width:4px}.lang-opts::-webkit-scrollbar-thumb{background:#D1D5DB;border-radius:2px}
+.lang-opt{display:flex;align-items:center;gap:10px;padding:9px 14px;font-size:14px;cursor:pointer}
+.lang-opt:hover{background:#F9FAFB}
+.lang-opt.selected{background:#EFF6FF;color:#2563EB;font-weight:500}
+.lang-opt-flag{font-size:17px;flex-shrink:0}
+.lang-opt-check{margin-left:auto;color:#2563EB;font-weight:700}
+
+/* Swap button */
+.swap-btn{width:36px;height:36px;border-radius:50%;border:1.5px solid #E5E7EB;background:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;color:#6B7280;transition:all .15s;flex-shrink:0}
+.swap-btn:hover{background:#F3F4F6;border-color:#2563EB;color:#2563EB}
+
+/* Detection badge */
+.detect-badge{font-size:12px;color:#6B7280;padding:2px 0 10px 4px;min-height:22px}
+.detect-badge .dl{font-weight:600;color:#2563EB}
+.detect-badge .dc{background:#EFF6FF;color:#2563EB;border-radius:10px;padding:1px 7px;font-size:11px;margin-left:4px}
+
+/* ── TRANSLATOR BOX ──────────────────────────────────────────── */
+.translator-box{border:1px solid #E5E7EB;border-radius:12px;display:grid;grid-template-columns:1fr 1px 1fr;min-height:260px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.06)}
+.panel-divider{background:#E5E7EB}
+.t-panel{display:flex;flex-direction:column}
+
+.t-panel textarea{border:none;outline:none;resize:none;width:100%;font-size:18px;line-height:1.6;color:#111827;background:#fff;padding:20px;flex:1;min-height:200px}
+.t-panel textarea::placeholder{color:#9CA3AF}
+
+.t-output{font-size:18px;line-height:1.6;color:#2563EB;padding:20px;flex:1;min-height:200px;background:#F7F8FA;white-space:pre-wrap;word-break:break-word}
+.t-output.placeholder{color:#9CA3AF;font-size:15px}
+.t-output.error-state{color:#DC2626;font-size:14px}
+
+.t-pronunc{font-size:13px;color:#9CA3AF;font-style:italic;padding:0 20px 8px;background:#F7F8FA}
+
+.panel-footer{display:flex;align-items:center;gap:4px;padding:8px 12px;border-top:1px solid #F3F4F6}
+.panel-footer .spacer{flex:1}
+.char-count{font-size:12px;color:#9CA3AF;padding:0 4px}
+
+.icon-btn{width:34px;height:34px;border-radius:50%;border:none;background:none;display:flex;align-items:center;justify-content:center;font-size:17px;color:#6B7280;transition:background .15s}
+.icon-btn:hover{background:#F3F4F6}
+.icon-btn:disabled{opacity:.35;cursor:default}
+.icon-btn:disabled:hover{background:none}
+
+/* Spinner in output */
+.output-spinner{display:flex;align-items:flex-start;padding:24px 20px;flex:1;background:#F7F8FA}
+.spinner{width:22px;height:22px;border:2.5px solid #E5E7EB;border-top-color:#2563EB;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Tone badge (input emotion) */
+.tone-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:12px;font-size:13px;font-weight:500;margin-right:6px}
+.tone-badge.positive{background:#ECFDF5;color:#059669}
+.tone-badge.angry{background:#FEF2F2;color:#DC2626}
+.tone-badge.sad{background:#EFF6FF;color:#2563EB}
+.tone-badge.formal{background:#F5F3FF;color:#7C3AED}
+.tone-badge.neutral{background:#F3F4F6;color:#6B7280}
+.tone-badge.questioning{background:#FFFBEB;color:#D97706}
+
+/* ── TONE PILLS (translation style) ─────────────────────────── */
+.tone-row{display:flex;align-items:center;gap:10px;padding:14px 0 2px;flex-wrap:wrap}
+.tone-label{font-size:13px;color:#6B7280;font-weight:500}
+.tone-pills{display:flex;gap:8px}
+.tone-pill{border:1.5px solid #E5E7EB;border-radius:20px;padding:6px 18px;font-size:13px;font-weight:500;color:#374151;background:#fff;transition:all .15s}
+.tone-pill:hover{border-color:#2563EB;color:#2563EB}
+.tone-pill.active{border-color:#2563EB;background:#EFF6FF;color:#2563EB}
+
+/* ── CULTURAL TIP ────────────────────────────────────────────── */
+.cultural-card{background:#FFFBEB;border:1px solid #FDE68A;border-radius:8px;padding:12px 16px;font-size:14px;color:#92400E;margin-top:14px}
+
+/* ── COMPARE MODE ────────────────────────────────────────────── */
+.compare-toggle-row{display:flex;align-items:center;gap:12px;margin-top:14px}
+.compare-toggle{border:1.5px solid #E5E7EB;border-radius:6px;padding:7px 16px;font-size:13px;font-weight:500;background:#fff;color:#374151;transition:all .15s}
+.compare-toggle:hover{border-color:#2563EB;color:#2563EB}
+.compare-toggle.active{background:#EFF6FF;border-color:#2563EB;color:#2563EB}
+.compare-lang-picks{display:flex;gap:8px;flex-wrap:wrap}
+.compare-lang-picks select{padding:5px 10px;border:1px solid #E5E7EB;border-radius:6px;font-size:13px;background:#fff;color:#374151;outline:none}
+.compare-lang-picks select:focus{border-color:#2563EB}
+.compare-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:14px}
+.compare-card{border:1px solid #E5E7EB;border-radius:10px;padding:16px;background:#F7F8FA}
+.compare-card .lang-header{font-size:12px;font-weight:600;color:#6B7280;text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.compare-card .ctext{font-size:17px;color:#2563EB;line-height:1.5;min-height:48px}
+.compare-card .cfooter{display:flex;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid #E5E7EB}
+
+/* ── WORD MEANING CARD ───────────────────────────────────────── */
+.meaning-card{border:1px solid #E5E7EB;border-radius:12px;padding:20px 24px;background:#F7F8FA;margin-top:16px}
+.meaning-header{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.meaning-word{font-size:20px;font-weight:700;color:#111827}
+.pos-badge{background:#EFF6FF;color:#2563EB;padding:2px 10px;border-radius:12px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.meaning-section{margin-bottom:14px}
+.meaning-section:last-child{margin-bottom:0}
+.ms-label{font-size:11px;font-weight:700;color:#9CA3AF;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.ms-defs li{font-size:14px;color:#374151;margin-bottom:4px;line-height:1.5;margin-left:16px}
+.ms-ex li{font-size:14px;color:#374151;margin-bottom:4px;line-height:1.5;margin-left:16px;font-style:italic}
+.pills-wrap{display:flex;flex-wrap:wrap;gap:6px}
+.synonym-pill{background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:3px 12px;font-size:13px;cursor:pointer;color:#374151;transition:all .1s}
+.synonym-pill:hover{border-color:#2563EB;color:#2563EB}
+.antonym-pill{background:#FEF2F2;border:1px solid #FECACA;color:#DC2626;border-radius:12px;padding:3px 12px;font-size:13px}
+
+/* ── DOCUMENT PAGE ───────────────────────────────────────────── */
+.doc-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px}
+.doc-header h2{font-size:20px;font-weight:600}
+.doc-lang-row{display:flex;align-items:center;gap:12px;margin-bottom:20px;font-size:14px;color:#6B7280;flex-wrap:wrap}
+
+.upload-area{border:2px dashed #D1D5DB;border-radius:10px;padding:48px 24px;text-align:center;cursor:pointer;position:relative;background:#FAFAFA;transition:all .15s}
+.upload-area:hover,.upload-area.dragover{border-color:#2563EB;background:#EFF6FF}
+.upload-area input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.upload-icon{font-size:44px;margin-bottom:12px}
+.upload-title{font-size:16px;font-weight:500;margin-bottom:6px}
+.upload-sub{font-size:13px;color:#6B7280;margin-bottom:12px}
+.format-badges{display:flex;gap:8px;justify-content:center}
+.fmt-badge{background:#EFF6FF;color:#2563EB;border-radius:4px;padding:2px 8px;font-size:12px;font-weight:500}
+
+.selected-file{display:flex;align-items:center;gap:10px;padding:12px 16px;background:#F3F4F6;border-radius:8px;margin-bottom:16px;font-size:14px}
+.sf-name{font-weight:500;flex:1}
+.sf-size{color:#6B7280;font-size:13px}
+
+.doc-progress{height:4px;background:#E5E7EB;border-radius:2px;margin:16px 0;overflow:hidden}
+.doc-progress-bar{height:100%;background:#2563EB;border-radius:2px;width:0;transition:width .3s}
+
+.doc-result{margin-top:20px}
+.doc-result-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px}
+.doc-result-hdr span{font-size:14px;font-weight:500}
+.doc-result-hdr .btn-group{display:flex;gap:8px}
+.doc-result textarea{width:100%;min-height:280px;border:1px solid #E5E7EB;border-radius:8px;padding:16px;font-size:14px;color:#111827;resize:vertical;outline:none;background:#F9FAFB;line-height:1.6}
+
+/* ── PHRASEBOOK ──────────────────────────────────────────────── */
+.pb-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px}
+.pb-header h2{font-size:20px;font-weight:600}
+.pb-actions{display:flex;gap:10px;align-items:center}
+.pb-filter-row{display:flex;gap:10px;align-items:center;margin-bottom:20px;flex-wrap:wrap}
+.pb-filter-row label{font-size:14px;color:#6B7280}
+.pb-filter-row select{padding:6px 10px;border:1px solid #E5E7EB;border-radius:6px;font-size:13px;outline:none}
+.phrasebook-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.phrase-card{border:1px solid #E5E7EB;border-radius:10px;padding:18px;background:#fff;transition:all .15s}
+.phrase-card:hover{box-shadow:0 4px 12px rgba(0,0,0,0.07);border-color:#CBD5E1}
+.pc-langs{display:flex;gap:6px;margin-bottom:10px}
+.pc-lang-tag{background:#EFF6FF;color:#2563EB;border-radius:4px;padding:2px 8px;font-size:11px;font-weight:600}
+.pc-original{font-size:15px;font-weight:500;color:#111827;margin-bottom:6px}
+.pc-translated{font-size:15px;color:#2563EB;margin-bottom:6px}
+.pc-pronunc{font-size:12px;color:#9CA3AF;font-style:italic;margin-bottom:10px}
+.pc-footer{display:flex;gap:8px;padding-top:10px;border-top:1px solid #F3F4F6}
+
+/* ── HISTORY ─────────────────────────────────────────────────── */
+.hist-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px}
+.hist-header h2{font-size:20px;font-weight:600}
+.hist-actions{display:flex;gap:10px}
+.hist-table-wrap{border:1px solid #E5E7EB;border-radius:10px;overflow:hidden}
+.hist-table{width:100%;border-collapse:collapse;font-size:14px}
+.hist-table th{background:#F9FAFB;padding:11px 16px;text-align:left;font-size:12px;font-weight:600;color:#6B7280;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid #E5E7EB}
+.hist-table td{padding:11px 16px;border-bottom:1px solid #F3F4F6;color:#374151;vertical-align:middle}
+.hist-table tr:last-child td{border-bottom:none}
+.hist-table tbody tr:hover{background:#F9FAFB}
+.lang-tag{background:#EFF6FF;color:#2563EB;border-radius:4px;padding:2px 8px;font-size:12px;font-weight:500;white-space:nowrap}
+.txt-trunc{max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pagination{display:flex;align-items:center;justify-content:center;gap:12px;padding:18px 0 4px}
+.pg-info{font-size:13px;color:#6B7280}
+.pg-btn{padding:6px 14px;border:1px solid #E5E7EB;border-radius:6px;background:#fff;font-size:13px;color:#2563EB}
+.pg-btn:hover:not(:disabled){background:#F3F4F6}
+.pg-btn:disabled{color:#9CA3AF;cursor:default}
+
+/* ── SUMMARIZE PAGE ──────────────────────────────────────────── */
+.sum-header{margin-bottom:20px}
+.sum-header h2{font-size:20px;font-weight:600;margin-bottom:6px}
+.sum-header p{font-size:14px;color:#6B7280}
+.sum-input-row{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px;flex-wrap:wrap}
+.sum-input-row textarea{flex:1;min-height:160px;border:1px solid #E5E7EB;border-radius:8px;padding:14px;font-size:14px;outline:none;resize:vertical;line-height:1.6}
+.sum-input-row textarea:focus{border-color:#2563EB}
+.sum-controls{display:flex;gap:12px;align-items:center;margin-bottom:20px;flex-wrap:wrap}
+.stat-chip{background:#EFF6FF;color:#2563EB;border-radius:6px;padding:4px 12px;font-size:13px;font-weight:600;display:inline-block;margin-bottom:10px}
+.sum-results{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}
+.result-panel{border:1px solid #E5E7EB;border-radius:10px;padding:20px;background:#F7F8FA}
+.result-panel h4{font-size:14px;font-weight:600;color:#374151;margin-bottom:12px}
+.result-panel p{font-size:14px;color:#374151;line-height:1.7;white-space:pre-wrap}
+.result-panel .translated-text{color:#2563EB}
+
+/* ── EMPTY STATE ─────────────────────────────────────────────── */
+.empty-state{text-align:center;padding:60px 20px;color:#9CA3AF}
+.empty-icon{font-size:52px;margin-bottom:14px}
+.empty-state p{font-size:15px}
+
+/* ── TOAST ───────────────────────────────────────────────────── */
+#toasts{position:fixed;bottom:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:8px}
+.toast{padding:12px 18px;border-radius:8px;font-size:14px;font-weight:500;color:#fff;background:#111827;box-shadow:0 4px 12px rgba(0,0,0,0.2);animation:slideUp .2s ease;min-width:200px}
+.toast.error{background:#DC2626}
+.toast.success{background:#059669}
+.toast.warn{background:#D97706}
+@keyframes slideUp{from{transform:translateY(8px);opacity:0}to{transform:translateY(0);opacity:1}}
+
+/* ── RESPONSIVE ──────────────────────────────────────────────── */
+@media(max-width:768px){
+  .navbar{padding:0 12px}
+  .nav-center{display:none}
+  .nav-logo-text{font-size:16px}
+  .page-wrap{padding:16px 12px}
+  .translator-box{grid-template-columns:1fr;grid-template-rows:auto auto auto}
+  .panel-divider{height:1px;width:100%}
+  .t-panel textarea,.t-output{font-size:16px;min-height:140px}
+  .compare-grid{grid-template-columns:1fr}
+  .sum-results{grid-template-columns:1fr}
+  .lang-pill{min-width:140px;font-size:13px}
+  .lang-panel{width:240px}
+  .hist-actions,.pb-actions{flex-wrap:wrap}
+}
+@media(max-width:480px){
+  .lang-pill{min-width:110px}
+}
+</style>
+</head>
+<body>
+
+<!-- ── NAVBAR ─────────────────────────────────────────────── -->
+<nav class="navbar">
+  <div class="nav-left">
+    <svg class="nav-logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/>
+      <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+    </svg>
+    <span class="nav-logo-text">Multilingual Translator</span>
+  </div>
+  <div class="nav-center">
+    <button class="nav-tab active" id="nav-translate" onclick="showPage('translate')">Translate</button>
+    <button class="nav-tab" id="nav-document"  onclick="showPage('document')">Document</button>
+    <button class="nav-tab" id="nav-phrasebook" onclick="showPage('phrasebook')">Phrasebook</button>
+    <button class="nav-tab" id="nav-history"   onclick="showPage('history')">History</button>
+  </div>
+  <div class="nav-right">
+    <button class="btn-outline" onclick="showPage('summarize')">✦ Summarize &amp; Translate</button>
+  </div>
+</nav>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!--  TRANSLATE PAGE                                             -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<section id="page-translate" class="page active">
+  <div class="page-wrap">
+
+    <!-- Language selector row -->
+    <div class="lang-row">
+      <div class="lang-wrapper" id="src-wrapper">
+        <button class="lang-pill" id="src-btn" onclick="togglePanel(event,'src')">
+          <span id="src-flag">🌐</span>
+          <span id="src-name">Detect language</span>
+          <span class="chevron">▾</span>
+        </button>
+        <div class="lang-panel" id="src-panel">
+          <div class="lang-search-wrap"><input id="src-search" type="text" placeholder="Search…" oninput="filterPanel('src',this.value)"></div>
+          <div class="lang-opts" id="src-opts"></div>
+        </div>
+      </div>
+
+      <button class="swap-btn" onclick="swapLangs()" title="Swap languages">⇄</button>
+
+      <div class="lang-wrapper" id="tgt-wrapper">
+        <button class="lang-pill" id="tgt-btn" onclick="togglePanel(event,'tgt')">
+          <span id="tgt-flag">🇮🇳</span>
+          <span id="tgt-name">Hindi</span>
+          <span class="chevron">▾</span>
+        </button>
+        <div class="lang-panel" id="tgt-panel">
+          <div class="lang-search-wrap"><input id="tgt-search" type="text" placeholder="Search…" oninput="filterPanel('tgt',this.value)"></div>
+          <div class="lang-opts" id="tgt-opts"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Detection badge -->
+    <div class="detect-badge hidden" id="detect-badge">
+      Detected: <span class="dl" id="det-name"></span><span class="dc" id="det-conf"></span>
+    </div>
+
+    <!-- Translation box -->
+    <div class="translator-box">
+      <!-- Input panel -->
+      <div class="t-panel">
+        <textarea id="input-ta" placeholder="Type text to translate…" maxlength="5000" oninput="onInput()"></textarea>
+        <div class="panel-footer">
+          <span id="emotion-badge"></span>
+          <button class="icon-btn" id="src-tts" onclick="playTTS('src')" title="Listen" disabled>🔊</button>
+          <button class="icon-btn" onclick="clearInput()" title="Clear">✕</button>
+          <div class="spacer"></div>
+          <span class="char-count" id="char-ct">0 / 5000</span>
+        </div>
+      </div>
+
+      <!-- Divider -->
+      <div class="panel-divider"></div>
+
+      <!-- Output panel -->
+      <div class="t-panel">
+        <div class="t-output placeholder" id="output-area">Translation will appear here…</div>
+        <div class="output-spinner hidden" id="out-spinner"><div class="spinner"></div></div>
+        <div class="t-pronunc hidden" id="pronunc-line"></div>
+        <div class="panel-footer">
+          <button class="icon-btn" id="tgt-tts" onclick="playTTS('tgt')" title="Listen" disabled>🔊</button>
+          <button class="icon-btn" id="copy-btn" onclick="copyTranslation()" title="Copy" disabled>📋</button>
+          <button class="icon-btn" id="save-btn" onclick="savePhrase()" title="Save to Phrasebook" disabled>⭐</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tone selector (translation style) -->
+    <div class="tone-row">
+      <span class="tone-label">Tone:</span>
+      <div class="tone-pills">
+        <button class="tone-pill active" id="tone-formal"  onclick="setTone('formal',this)">Formal</button>
+        <button class="tone-pill"        id="tone-casual"  onclick="setTone('casual',this)">Casual</button>
+        <button class="tone-pill"        id="tone-slang"   onclick="setTone('slang',this)">Slang</button>
+      </div>
+    </div>
+
+    <!-- Cultural tip -->
+    <div class="cultural-card hidden" id="cultural-card"></div>
+
+    <!-- Compare mode -->
+    <div class="compare-toggle-row">
+      <button class="compare-toggle" id="compare-btn" onclick="toggleCompare()">⊞ Compare 3 Languages</button>
+      <div class="compare-lang-picks hidden" id="compare-picks">
+        <select id="cmp-lang-0" onchange="onCompareChange()"></select>
+        <select id="cmp-lang-1" onchange="onCompareChange()"></select>
+        <select id="cmp-lang-2" onchange="onCompareChange()"></select>
+      </div>
+    </div>
+    <div class="compare-grid hidden" id="compare-grid">
+      <div class="compare-card" id="cmp-card-0">
+        <div class="lang-header" id="cmp-hdr-0"></div>
+        <div class="ctext" id="cmp-text-0"></div>
+        <div class="cfooter"><button class="icon-btn" onclick="playCompareTTS(0)" title="Listen">🔊</button></div>
+      </div>
+      <div class="compare-card" id="cmp-card-1">
+        <div class="lang-header" id="cmp-hdr-1"></div>
+        <div class="ctext" id="cmp-text-1"></div>
+        <div class="cfooter"><button class="icon-btn" onclick="playCompareTTS(1)" title="Listen">🔊</button></div>
+      </div>
+      <div class="compare-card" id="cmp-card-2">
+        <div class="lang-header" id="cmp-hdr-2"></div>
+        <div class="ctext" id="cmp-text-2"></div>
+        <div class="cfooter"><button class="icon-btn" onclick="playCompareTTS(2)" title="Listen">🔊</button></div>
+      </div>
+    </div>
+
+    <!-- Word meaning card -->
+    <div class="meaning-card hidden" id="meaning-card">
+      <div class="meaning-header">
+        <span>📖</span>
+        <span class="meaning-word" id="mw-word"></span>
+        <span class="pos-badge" id="mw-pos"></span>
+      </div>
+      <div id="mw-body"></div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!--  DOCUMENT PAGE                                              -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<section id="page-document" class="page">
+  <div class="page-wrap">
+    <div class="doc-header">
+      <h2>📄 Document Translation</h2>
+    </div>
+    <div class="doc-lang-row">
+      <span>Translate to:</span>
+      <div class="lang-wrapper" id="doc-tgt-wrapper">
+        <button class="lang-pill" id="doc-tgt-btn" onclick="togglePanel(event,'doc-tgt')">
+          <span id="doc-tgt-flag">🇮🇳</span>
+          <span id="doc-tgt-name">Hindi</span>
+          <span class="chevron">▾</span>
+        </button>
+        <div class="lang-panel" id="doc-tgt-panel">
+          <div class="lang-search-wrap"><input id="doc-tgt-search" type="text" placeholder="Search…" oninput="filterPanel('doc-tgt',this.value)"></div>
+          <div class="lang-opts" id="doc-tgt-opts"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="upload-area" id="upload-area"
+         ondragover="onDragOver(event)" ondragleave="onDragLeave()" ondrop="onDrop(event)">
+      <input type="file" id="doc-input" accept=".pdf,.docx,.txt" onchange="onFileSelect(event)">
+      <div class="upload-icon">🗎</div>
+      <div class="upload-title">Drop your document here or click to browse</div>
+      <div class="upload-sub">PDF, DOCX, or TXT accepted · Max 10 MB</div>
+      <div class="format-badges">
+        <span class="fmt-badge">PDF</span>
+        <span class="fmt-badge">DOCX</span>
+        <span class="fmt-badge">TXT</span>
+      </div>
+    </div>
+
+    <div class="selected-file hidden" id="sel-file">
+      <span>📎</span>
+      <span class="sf-name" id="sel-name"></span>
+      <span class="sf-size" id="sel-size"></span>
+      <button class="icon-btn" onclick="clearDocFile()">✕</button>
+    </div>
+
+    <div style="display:flex;gap:12px;align-items:center;margin-top:14px">
+      <button class="btn-primary" id="doc-tr-btn" onclick="translateDoc()" disabled>🌐 Translate Document</button>
+      <span id="doc-status" style="font-size:13px;color:#6B7280"></span>
+    </div>
+
+    <div class="doc-progress hidden" id="doc-prog"><div class="doc-progress-bar" id="doc-progbar"></div></div>
+
+    <div class="doc-result hidden" id="doc-result">
+      <div class="doc-result-hdr">
+        <span>Translated Content</span>
+        <div class="btn-group">
+          <button class="btn-primary btn-sm" onclick="dlTxt()">⬇ Download .txt</button>
+          <button class="btn-primary btn-sm hidden" id="dl-docx-btn" onclick="dlDocx()">⬇ Download .docx</button>
+        </div>
+      </div>
+      <textarea id="doc-result-ta" readonly></textarea>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!--  PHRASEBOOK PAGE                                            -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<section id="page-phrasebook" class="page">
+  <div class="page-wrap">
+    <div class="pb-header">
+      <h2>⭐ Phrasebook</h2>
+      <div class="pb-actions">
+        <button class="btn-primary btn-sm" onclick="exportPhrases()">📥 Export CSV</button>
+      </div>
+    </div>
+    <div class="pb-filter-row">
+      <label>Filter by language:</label>
+      <select id="pb-filter" onchange="loadPhrasebook()">
+        <option value="">All languages</option>
+      </select>
+    </div>
+    <div class="empty-state hidden" id="pb-empty">
+      <div class="empty-icon">📚</div>
+      <p>Your phrasebook is empty.<br>Star any translation to save it here.</p>
+    </div>
+    <div class="phrasebook-grid" id="pb-grid"></div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!--  HISTORY PAGE                                               -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<section id="page-history" class="page">
+  <div class="page-wrap">
+    <div class="hist-header">
+      <h2>📚 Translation History</h2>
+      <div class="hist-actions">
+        <button class="btn-primary btn-sm" onclick="exportHistory()">📥 Export CSV</button>
+        <button class="btn-danger" onclick="clearHistory()">🗑 Clear All</button>
+      </div>
+    </div>
+    <div class="empty-state hidden" id="hist-empty">
+      <div class="empty-icon">📭</div>
+      <p>No translations yet. Start translating!</p>
+    </div>
+    <div class="hist-table-wrap hidden" id="hist-wrap">
+      <table class="hist-table">
+        <thead><tr>
+          <th>Date</th><th>From</th><th>To</th><th>Original</th><th>Translation</th>
+        </tr></thead>
+        <tbody id="hist-body"></tbody>
+      </table>
+    </div>
+    <div class="pagination" id="hist-pag">
+      <button class="pg-btn" id="pg-prev" onclick="changePage(-1)" disabled>← Prev</button>
+      <span class="pg-info" id="pg-info"></span>
+      <button class="pg-btn" id="pg-next" onclick="changePage(1)"  disabled>Next →</button>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!--  SUMMARIZE PAGE                                             -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<section id="page-summarize" class="page">
+  <div class="page-wrap">
+    <div class="sum-header">
+      <h2>✦ Summarize &amp; Translate</h2>
+      <p>Paste a long article or paragraph. The app will summarize it in English, then translate the summary.</p>
+    </div>
+    <div class="sum-input-row">
+      <textarea id="sum-input" placeholder="Paste article or long text here (min 50 words)…"></textarea>
+    </div>
+    <div class="sum-controls">
+      <span style="font-size:14px;color:#6B7280">Translate summary to:</span>
+      <div class="lang-wrapper" id="sum-tgt-wrapper">
+        <button class="lang-pill" id="sum-tgt-btn" onclick="togglePanel(event,'sum-tgt')">
+          <span id="sum-tgt-flag">🇮🇳</span>
+          <span id="sum-tgt-name">Hindi</span>
+          <span class="chevron">▾</span>
+        </button>
+        <div class="lang-panel" id="sum-tgt-panel">
+          <div class="lang-search-wrap"><input id="sum-tgt-search" type="text" placeholder="Search…" oninput="filterPanel('sum-tgt',this.value)"></div>
+          <div class="lang-opts" id="sum-tgt-opts"></div>
+        </div>
+      </div>
+      <button class="btn-primary" id="sum-btn" onclick="doSummarize()">✦ Summarize &amp; Translate</button>
+      <span id="sum-status" style="font-size:13px;color:#6B7280"></span>
+    </div>
+    <div class="sum-results hidden" id="sum-results">
+      <div class="result-panel">
+        <div class="stat-chip" id="sum-stat"></div>
+        <h4>📝 Summary (English)</h4>
+        <p id="sum-text"></p>
+      </div>
+      <div class="result-panel">
+        <h4>🌐 Translated Summary</h4>
+        <p class="translated-text" id="sum-translated"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Toasts -->
+<div id="toasts"></div>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!--  JAVASCRIPT                                                 -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<script>
+'use strict';
+
+/* ── STATE ─────────────────────────────────────────── */
+const S = {
+  langs: [],
+  srcLang: 'auto',
+  tgtLang: 'hi',
+  docTgtLang: 'hi',
+  sumTgtLang: 'hi',
+  tone: 'formal',
+  compareMode: false,
+  cmpTargets: ['hi','fr','es'],
+  translatedText: '',
+  pronunciation: '',
+  detectedCode: null,
+  openPanel: null,
+  histAll: [],
+  histPage: 1,
+  histPer: 20,
+  docFile: null,
+  docResult: null,
+};
+
+/* ── TIMERS ────────────────────────────────────────── */
+let tTranslate, tDetect, tTone, tMeaning;
+
+/* ── INIT ──────────────────────────────────────────── */
+document.addEventListener('DOMContentLoaded', async () => {
+  await loadLangs();
+  buildPanel('src',  true);
+  buildPanel('tgt',  false);
+  buildPanel('doc-tgt', false);
+  buildPanel('sum-tgt', false);
+  buildComparePickers();
+  setLang('src', 'auto', '🌐', 'Detect language');
+  setLang('tgt', 'hi');
+  setLang('doc-tgt', 'hi');
+  setLang('sum-tgt', 'hi');
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.lang-wrapper')) closePanels();
+  });
+});
+
+/* ── LANGUAGES ─────────────────────────────────────── */
+async function loadLangs() {
+  try {
+    const r = await fetch('/api/languages');
+    S.langs = await r.json();
+    buildPhrasebookFilter();
+  } catch(e) { showToast('Could not load languages.', 'error'); S.langs = []; }
+}
+
+/* ── DROPDOWN PANEL ────────────────────────────────── */
+function buildPanel(which, includeAuto) {
+  const opts = document.getElementById(which + '-opts');
+  if (!opts) return;
+  const list = includeAuto
+    ? [{ code:'auto', name:'Detect language', flag:'🌐', native_name:'' }, ...S.langs]
+    : [...S.langs];
+  _renderOpts(opts, list, which);
+}
+
+function _renderOpts(el, list, which) {
+  const cur = _curCode(which);
+  el.innerHTML = list.map(l => `
+    <div class="lang-opt${l.code===cur?' selected':''}" data-code="${l.code}"
+         onclick="selectLang('${which}','${l.code}')">
+      <span class="lang-opt-flag">${l.flag||'🌐'}</span>
+      <span>${l.name}${l.native_name && l.native_name!==l.name
+        ? `<span style="color:#9CA3AF;font-size:12px"> · ${l.native_name}</span>` : ''}</span>
+      ${l.code===cur?'<span class="lang-opt-check">✓</span>':''}
+    </div>`).join('');
+}
+
+function filterPanel(which, q) {
+  const opts = document.getElementById(which + '-opts');
+  if (!opts) return;
+  const list = which === 'src'
+    ? [{ code:'auto', name:'Detect language', flag:'🌐', native_name:'' }, ...S.langs]
+    : [...S.langs];
+  const filtered = q.trim()
+    ? list.filter(l => l.name.toLowerCase().includes(q.toLowerCase()) ||
+                       l.code.toLowerCase().includes(q.toLowerCase()))
+    : list;
+  _renderOpts(opts, filtered, which);
+}
+
+function togglePanel(e, which) {
+  e.stopPropagation();
+  const panel = document.getElementById(which + '-panel');
+  const isOpen = panel.classList.contains('open');
+  closePanels();
+  if (!isOpen) {
+    panel.classList.add('open');
+    S.openPanel = which;
+    const si = document.getElementById(which + '-search');
+    if (si) { si.value = ''; si.focus(); }
+    buildPanel(which, which === 'src');
+  }
+}
+
+function closePanels() {
+  document.querySelectorAll('.lang-panel').forEach(p => p.classList.remove('open'));
+  S.openPanel = null;
+}
+
+function _curCode(which) {
+  if (which === 'src')     return S.srcLang;
+  if (which === 'tgt')     return S.tgtLang;
+  if (which === 'doc-tgt') return S.docTgtLang;
+  if (which === 'sum-tgt') return S.sumTgtLang;
+  return 'en';
+}
+
+function selectLang(which, code) {
+  const lang = code === 'auto'
+    ? { code:'auto', name:'Detect language', flag:'🌐' }
+    : S.langs.find(l => l.code === code);
+  if (!lang) return;
+  setLang(which, code, lang.flag, lang.name);
+  closePanels();
+  if ((which === 'src' || which === 'tgt') && document.getElementById('input-ta').value.trim())
+    doTranslate();
+}
+
+function setLang(which, code, flag, name) {
+  if (!flag || !name) {
+    const l = S.langs.find(x => x.code === code);
+    flag = l ? l.flag : '🌐';
+    name = l ? l.name : code;
+  }
+  if (which === 'src')     { S.srcLang = code; }
+  else if (which === 'tgt')     { S.tgtLang = code; }
+  else if (which === 'doc-tgt') { S.docTgtLang = code; }
+  else if (which === 'sum-tgt') { S.sumTgtLang = code; }
+
+  const flagEl = document.getElementById(which + '-flag');
+  const nameEl = document.getElementById(which + '-name');
+  if (flagEl) flagEl.textContent = flag;
+  if (nameEl) nameEl.textContent = name;
+
+  if (which === 'src' && code !== 'auto')
+    document.getElementById('detect-badge').classList.add('hidden');
+}
+
+/* ── COMPARE PICKERS ────────────────────────────────── */
+function buildComparePickers() {
+  for (let i = 0; i < 3; i++) {
+    const sel = document.getElementById('cmp-lang-' + i);
+    if (!sel) continue;
+    sel.innerHTML = S.langs.map(l =>
+      `<option value="${l.code}"${l.code===S.cmpTargets[i]?' selected':''}>${l.flag} ${l.name}</option>`
+    ).join('');
+  }
+}
+
+function onCompareChange() {
+  for (let i = 0; i < 3; i++) {
+    const sel = document.getElementById('cmp-lang-' + i);
+    if (sel) S.cmpTargets[i] = sel.value;
+  }
+  const t = document.getElementById('input-ta').value.trim();
+  if (t) doParallelTranslate(t);
+}
+
+/* ── INPUT HANDLER ──────────────────────────────────── */
+function onInput() {
+  const text = document.getElementById('input-ta').value;
+  document.getElementById('char-ct').textContent = `${text.length} / 5000`;
+  document.getElementById('src-tts').disabled = !text.trim();
+
+  clearTimeout(tTranslate); clearTimeout(tDetect);
+  clearTimeout(tTone);      clearTimeout(tMeaning);
+
+  if (!text.trim()) {
+    clearOutput();
+    document.getElementById('detect-badge').classList.add('hidden');
+    hideMeaning(); hideCultural();
+    document.getElementById('emotion-badge').innerHTML = '';
+    return;
+  }
+
+  if (S.srcLang === 'auto')
+    tDetect = setTimeout(() => detectLang(text), 300);
+
+  tTone = setTimeout(() => detectTone(text), 400);
+
+  tTranslate = setTimeout(() => {
+    if (S.compareMode) doParallelTranslate(text);
+    else doTranslate();
+
+    const wc = text.trim().split(/\s+/).length;
+    if (wc === 1 && text.trim().length > 1)
+      tMeaning = setTimeout(() => getWordMeaning(text.trim()), 800);
+    else hideMeaning();
+  }, 650);
+}
+
+function clearInput() {
+  document.getElementById('input-ta').value = '';
+  document.getElementById('char-ct').textContent = '0 / 5000';
+  document.getElementById('src-tts').disabled = true;
+  clearOutput();
+  document.getElementById('detect-badge').classList.add('hidden');
+  document.getElementById('emotion-badge').innerHTML = '';
+  hideMeaning(); hideCultural();
+}
+
+/* ── DETECT LANGUAGE ────────────────────────────────── */
+async function detectLang(text) {
+  try {
+    const r = await fetch('/api/detect', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({text})
+    });
+    const d = await r.json();
+    S.detectedCode = d.code;
+    if (d.code && d.code !== 'auto' && S.srcLang === 'auto') {
+      document.getElementById('det-name').textContent = `${d.flag||''} ${d.name}`;
+      document.getElementById('det-conf').textContent = `${Math.round((d.confidence||0)*100)}%`;
+      document.getElementById('detect-badge').classList.remove('hidden');
+    }
+  } catch(_) {}
+}
+
+/* ── DETECT TONE ────────────────────────────────────── */
+async function detectTone(text) {
+  try {
+    const r = await fetch('/api/tone', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({text})
+    });
+    const d = await r.json();
+    const bdg = document.getElementById('emotion-badge');
+    bdg.innerHTML = `<span class="tone-badge ${d.tone}">${d.emoji} ${d.label}</span>`;
+  } catch(_) {}
+}
+
+/* ── TRANSLATE ──────────────────────────────────────── */
+function doTranslate() {
+  const text = document.getElementById('input-ta').value.trim();
+  if (!text) return;
+  showSpinner();
+  fetch('/api/translate', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ text, source: S.srcLang, target: S.tgtLang, tone: S.tone })
+  })
+  .then(r => r.json())
+  .then(d => {
+    if (d.error) { showOutputErr(d.error); return; }
+    showTranslation(d.translated, d.pronunciation, d.quality_note);
+    fetchCulturalNote(text, S.tgtLang);
+    // Reset save button
+    const sb = document.getElementById('save-btn');
+    sb.textContent = '⭐'; sb.disabled = false;
+  })
+  .catch(() => showOutputErr('Translation failed. Check your connection.'));
+}
+
+/* ── PARALLEL TRANSLATE ─────────────────────────────── */
+async function doParallelTranslate(text) {
+  if (!text.trim()) return;
+  // Show loading in compare cards
+  for (let i = 0; i < 3; i++)
+    document.getElementById('cmp-text-'+i).innerHTML = '<div class="spinner" style="margin:8px 0"></div>';
+
+  try {
+    const r = await fetch('/api/translate/parallel', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ text, source: S.srcLang, targets: S.cmpTargets })
+    });
+    const d = await r.json();
+    if (d.error) { showToast(d.error, 'error'); return; }
+
+    S.cmpTargets.forEach((code, i) => {
+      const res = d.results[code] || {};
+      document.getElementById('cmp-hdr-'+i).textContent =
+        `${res.flag||'🌐'} ${res.lang_name||code}`.toUpperCase();
+      document.getElementById('cmp-text-'+i).textContent = res.text || '—';
+    });
+  } catch(_) { showToast('Compare translation failed.', 'error'); }
+}
+
+/* ── RENDER TRANSLATION ─────────────────────────────── */
+function showTranslation(text, pronunc, qualityNote) {
+  S.translatedText = text || '';
+  S.pronunciation  = pronunc || '';
+  hideSpinner();
+  const el = document.getElementById('output-area');
+  el.className = 't-output';
+  el.textContent = S.translatedText;
+
+  const pe = document.getElementById('pronunc-line');
+  if (pronunc) {
+    pe.textContent = `How to say it: "${pronunc}"`;
+    pe.classList.remove('hidden');
+  } else {
+    pe.classList.add('hidden');
+  }
+
+  document.getElementById('tgt-tts').disabled  = !S.translatedText;
+  document.getElementById('copy-btn').disabled = !S.translatedText;
+  document.getElementById('save-btn').disabled = !S.translatedText;
+}
+
+function showOutputErr(msg) {
+  hideSpinner();
+  const el = document.getElementById('output-area');
+  el.className = 't-output error-state';
+  el.textContent = '⚠ ' + msg;
+  document.getElementById('tgt-tts').disabled = true;
+  document.getElementById('copy-btn').disabled = true;
+}
+
+function clearOutput() {
+  hideSpinner();
+  const el = document.getElementById('output-area');
+  el.className = 't-output placeholder';
+  el.textContent = 'Translation will appear here…';
+  document.getElementById('pronunc-line').classList.add('hidden');
+  document.getElementById('tgt-tts').disabled = true;
+  document.getElementById('copy-btn').disabled = true;
+  document.getElementById('save-btn').disabled = true;
+  S.translatedText = '';
+}
+
+function showSpinner() {
+  document.getElementById('output-area').classList.add('hidden');
+  document.getElementById('pronunc-line').classList.add('hidden');
+  document.getElementById('out-spinner').classList.remove('hidden');
+}
+function hideSpinner() {
+  document.getElementById('out-spinner').classList.add('hidden');
+  document.getElementById('output-area').classList.remove('hidden');
+}
+
+/* ── CULTURAL NOTE ──────────────────────────────────── */
+async function fetchCulturalNote(text, targetLang) {
+  try {
+    const r = await fetch('/api/cultural-note', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ text, target_lang: targetLang })
+    });
+    const d = await r.json();
+    const cc = document.getElementById('cultural-card');
+    if (d.note) {
+      cc.textContent = '💡 Cultural tip: ' + d.note;
+      cc.classList.remove('hidden');
+    } else {
+      cc.classList.add('hidden');
+    }
+  } catch(_) {}
+}
+function hideCultural() { document.getElementById('cultural-card').classList.add('hidden'); }
+
+/* ── TTS ────────────────────────────────────────────── */
+async function playTTS(side) {
+  const text = side === 'src'
+    ? document.getElementById('input-ta').value.trim()
+    : S.translatedText;
+  const lang = side === 'src'
+    ? (S.srcLang === 'auto' ? (S.detectedCode || 'en') : S.srcLang)
+    : S.tgtLang;
+  if (!text) return;
+  try {
+    const r = await fetch('/api/speak', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ text, lang })
+    });
+    if (!r.ok) { const e=await r.json().catch(()=>({})); showToast(e.detail||'Audio unavailable.','warn'); return; }
+    const blob = await r.blob();
+    const audio = new Audio(URL.createObjectURL(blob));
+    audio.play();
+  } catch(_) { showToast('Could not play audio.','error'); }
+}
+
+async function playCompareTTS(idx) {
+  const text = document.getElementById('cmp-text-'+idx).textContent;
+  const lang = S.cmpTargets[idx];
+  if (!text || text === '—') return;
+  try {
+    const r = await fetch('/api/speak', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ text, lang })
+    });
+    if (!r.ok) { showToast('Audio unavailable.','warn'); return; }
+    const blob = await r.blob();
+    new Audio(URL.createObjectURL(blob)).play();
+  } catch(_) {}
+}
+
+/* ── COPY ───────────────────────────────────────────── */
+async function copyTranslation() {
+  if (!S.translatedText) return;
+  try {
+    await navigator.clipboard.writeText(S.translatedText);
+    showToast('Copied to clipboard!', 'success');
+  } catch(_) {
+    const ta = Object.assign(document.createElement('textarea'),
+      {value: S.translatedText, style:'position:fixed;opacity:0'});
+    document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); document.body.removeChild(ta);
+    showToast('Copied!', 'success');
+  }
+}
+
+/* ── TONE (translation style) ───────────────────────── */
+function setTone(tone, btn) {
+  S.tone = tone;
+  document.querySelectorAll('.tone-pill').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  const t = document.getElementById('input-ta').value.trim();
+  if (t) doTranslate();
+}
+
+/* ── SWAP LANGUAGES ─────────────────────────────────── */
+function swapLangs() {
+  const srcCode = S.srcLang === 'auto' ? (S.detectedCode || 'en') : S.srcLang;
+  const tgtCode = S.tgtLang;
+  const inText  = document.getElementById('input-ta').value;
+  const outText = S.translatedText;
+
+  selectLang('src', tgtCode);
+  selectLang('tgt', srcCode);
+
+  document.getElementById('input-ta').value = outText;
+  clearOutput();
+  document.getElementById('char-ct').textContent = `${outText.length} / 5000`;
+  document.getElementById('src-tts').disabled = !outText.trim();
+  if (outText.trim()) doTranslate();
+}
+
+/* ── WORD MEANING ───────────────────────────────────── */
+async function getWordMeaning(word) {
+  try {
+    const r = await fetch('/api/explain', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ word, lang: S.srcLang })
+    });
+    const d = await r.json();
+    if (!d.available && !d.found) { hideMeaning(); return; }
+    renderMeaning(d);
+  } catch(_) { hideMeaning(); }
+}
+
+function renderMeaning(d) {
+  document.getElementById('mw-word').textContent = d.word || '';
+  document.getElementById('mw-pos').textContent  = d.pos  || '';
+  let html = '';
+  if (d.definitions?.length) {
+    html += `<div class="meaning-section"><div class="ms-label">Meaning</div>
+      <ul class="ms-defs">${d.definitions.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
+  }
+  if (d.synonyms?.length) {
+    html += `<div class="meaning-section"><div class="ms-label">Synonyms</div>
+      <div class="pills-wrap">${d.synonyms.map(s =>
+        `<span class="synonym-pill" onclick="useSynonym('${esc(s)}')">${esc(s)}</span>`
+      ).join('')}</div></div>`;
+  }
+  if (d.antonyms?.length) {
+    html += `<div class="meaning-section"><div class="ms-label">Antonyms</div>
+      <div class="pills-wrap">${d.antonyms.map(a =>
+        `<span class="antonym-pill">${esc(a)}</span>`
+      ).join('')}</div></div>`;
+  }
+  if (d.examples?.length) {
+    html += `<div class="meaning-section"><div class="ms-label">Examples</div>
+      <ol class="ms-ex">${d.examples.map(e=>`<li>${esc(e)}</li>`).join('')}</ol></div>`;
+  }
+  document.getElementById('mw-body').innerHTML = html;
+  document.getElementById('meaning-card').classList.remove('hidden');
+}
+
+function hideMeaning() { document.getElementById('meaning-card').classList.add('hidden'); }
+function useSynonym(w) {
+  document.getElementById('input-ta').value = w;
+  onInput();
+  showToast(`Using "${w}"`, 'info');
+}
+
+/* ── COMPARE MODE ───────────────────────────────────── */
+function toggleCompare() {
+  S.compareMode = !S.compareMode;
+  const btn  = document.getElementById('compare-btn');
+  const grid = document.getElementById('compare-grid');
+  const pck  = document.getElementById('compare-picks');
+  const box  = document.querySelector('.translator-box');
+  btn.classList.toggle('active', S.compareMode);
+  grid.classList.toggle('hidden', !S.compareMode);
+  pck.classList.toggle('hidden', !S.compareMode);
+  if (box) box.classList.toggle('hidden', S.compareMode);
+  document.getElementById('out-spinner').classList.add('hidden');
+  document.getElementById('output-area').classList.remove('hidden');
+
+  if (S.compareMode) {
+    const t = document.getElementById('input-ta').value.trim();
+    if (t) doParallelTranslate(t);
+  }
+}
+
+/* ── SAVE TO PHRASEBOOK ─────────────────────────────── */
+async function savePhrase() {
+  const orig   = document.getElementById('input-ta').value.trim();
+  const trans  = S.translatedText;
+  if (!orig || !trans) { showToast('Nothing to save.', 'error'); return; }
+
+  const r = await fetch('/api/phrasebook/save', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      original_text:   orig,
+      translated_text: trans,
+      source_lang:     S.srcLang,
+      target_lang:     S.tgtLang,
+      pronunciation:   S.pronunciation,
+    })
+  });
+  const d = await r.json();
+  if (d.success) {
+    showToast('⭐ Saved to Phrasebook!', 'success');
+    const sb = document.getElementById('save-btn');
+    sb.textContent = '⭐'; sb.disabled = true;
+  }
+}
+
+/* ── PAGE NAV ───────────────────────────────────────── */
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  const nb = document.getElementById('nav-' + name);
+  if (nb) nb.classList.add('active');
+  closePanels();
+  if (name === 'history')    loadHistory();
+  if (name === 'phrasebook') loadPhrasebook();
+}
+
+/* ══════════════════════════════════════════════════════
+   DOCUMENT PAGE
+══════════════════════════════════════════════════════ */
+function onDragOver(e){ e.preventDefault(); document.getElementById('upload-area').classList.add('dragover'); }
+function onDragLeave(){  document.getElementById('upload-area').classList.remove('dragover'); }
+function onDrop(e){ e.preventDefault(); onDragLeave(); const f=e.dataTransfer.files[0]; if(f) setDocFile(f); }
+function onFileSelect(e){ const f=e.target.files[0]; if(f) setDocFile(f); }
+
+function setDocFile(file) {
+  const ext = '.' + file.name.split('.').pop().toLowerCase();
+  if (!['.pdf','.docx','.txt'].includes(ext)) { showToast('Unsupported file type.','error'); return; }
+  if (file.size > 10*1024*1024) { showToast('File too large. Max 10 MB.','error'); return; }
+  S.docFile = file;
+  document.getElementById('sel-name').textContent = file.name;
+  document.getElementById('sel-size').textContent = (file.size/1024/1024).toFixed(2)+' MB';
+  document.getElementById('sel-file').classList.remove('hidden');
+  document.getElementById('doc-tr-btn').disabled = false;
+  document.getElementById('doc-result').classList.add('hidden');
+  document.getElementById('doc-status').textContent = '';
+}
+
+function clearDocFile() {
+  S.docFile = null;
+  document.getElementById('doc-input').value = '';
+  document.getElementById('sel-file').classList.add('hidden');
+  document.getElementById('doc-tr-btn').disabled = true;
+  document.getElementById('doc-result').classList.add('hidden');
+}
+
+async function translateDoc() {
+  if (!S.docFile) return;
+  const btn = document.getElementById('doc-tr-btn');
+  const status = document.getElementById('doc-status');
+  const prog = document.getElementById('doc-prog');
+  const bar  = document.getElementById('doc-progbar');
+  btn.disabled = true; status.textContent = 'Translating…';
+  prog.classList.remove('hidden');
+  let pct = 0;
+  const iv = setInterval(() => { pct = Math.min(pct + Math.random()*12, 85); bar.style.width=pct+'%'; }, 300);
+
+  try {
+    const fd = new FormData();
+    fd.append('file', S.docFile);
+    fd.append('target_lang', S.docTgtLang);
+    const r = await fetch('/api/document', { method:'POST', body: fd });
+    const d = await r.json();
+    clearInterval(iv); bar.style.width='100%';
+
+    if (d.error) {
+      showToast(d.error, 'error');
+      status.textContent = '';
+      prog.classList.add('hidden');
+      btn.disabled = false;
+      return;
+    }
+    S.docResult = d;
+    document.getElementById('doc-result-ta').value = d.translated || '';
+    document.getElementById('doc-result').classList.remove('hidden');
+    document.getElementById('dl-docx-btn').classList.toggle('hidden', !d.docx_b64);
+    status.textContent = '✅ Done!';
+    showToast('Document translated!', 'success');
+    setTimeout(() => prog.classList.add('hidden'), 600);
+  } catch(e) {
+    clearInterval(iv);
+    showToast('Translation failed. Check your connection.','error');
+    status.textContent = ''; prog.classList.add('hidden');
+  }
+  btn.disabled = false;
+}
+
+function dlTxt() {
+  if (!S.docResult) return;
+  const blob = new Blob([document.getElementById('doc-result-ta').value], {type:'text/plain'});
+  const a = Object.assign(document.createElement('a'),
+    { href: URL.createObjectURL(blob), download: (S.docResult.filename||'doc')+'_translated.txt' });
+  a.click();
+}
+
+function dlDocx() {
+  if (!S.docResult?.docx_b64) return;
+  const bin = atob(S.docResult.docx_b64);
+  const arr = new Uint8Array(bin.length);
+  for (let i=0;i<bin.length;i++) arr[i]=bin.charCodeAt(i);
+  const blob = new Blob([arr],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+  const a = Object.assign(document.createElement('a'),
+    { href: URL.createObjectURL(blob), download: S.docResult.docx_filename||'translated.docx' });
+  a.click();
+}
+
+/* ══════════════════════════════════════════════════════
+   PHRASEBOOK PAGE
+══════════════════════════════════════════════════════ */
+async function loadPhrasebook() {
+  const filter = document.getElementById('pb-filter').value;
+  const url = '/api/phrasebook' + (filter ? '?lang='+filter : '');
+  try {
+    const r = await fetch(url);
+    const data = await r.json();
+    renderPhrasebook(data);
+  } catch(_) { showToast('Could not load phrasebook.','error'); }
+}
+
+function renderPhrasebook(items) {
+  const grid  = document.getElementById('pb-grid');
+  const empty = document.getElementById('pb-empty');
+  if (!items.length) { grid.innerHTML=''; empty.classList.remove('hidden'); return; }
+  empty.classList.add('hidden');
+  grid.innerHTML = items.map(p => `
+    <div class="phrase-card">
+      <div class="pc-langs">
+        <span class="pc-lang-tag">${p.source_lang||'?'}</span>
+        <span style="color:#9CA3AF;font-size:12px">→</span>
+        <span class="pc-lang-tag">${p.target_lang||'?'}</span>
+      </div>
+      <div class="pc-original">${esc(p.original_text||'')}</div>
+      <div class="pc-translated">${esc(p.translated_text||'')}</div>
+      ${p.pronunciation ? `<div class="pc-pronunc">🔤 ${esc(p.pronunciation)}</div>` : ''}
+      <div class="pc-footer">
+        <button class="icon-btn" onclick="pbTTS('${esc(p.translated_text||'')}','${p.target_lang||'en'}')">🔊</button>
+        <button class="icon-btn" onclick="pbDelete(${p.id})">🗑️</button>
+      </div>
+    </div>`).join('');
+}
+
+async function pbTTS(text, lang) {
+  try {
+    const r = await fetch('/api/speak',{method:'POST',headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({text,lang})});
+    if (!r.ok) { showToast('Audio unavailable.','warn'); return; }
+    new Audio(URL.createObjectURL(await r.blob())).play();
+  } catch(_) {}
+}
+
+async function pbDelete(id) {
+  await fetch('/api/phrasebook/'+id, {method:'DELETE'});
+  showToast('Deleted.','success');
+  loadPhrasebook();
+}
+
+async function exportPhrases() {
+  try {
+    const r = await fetch('/api/phrasebook/export');
+    if (!r.ok) { showToast('Phrasebook is empty.','warn'); return; }
+    const blob = await r.blob();
+    const a = Object.assign(document.createElement('a'),
+      {href:URL.createObjectURL(blob), download:'phrasebook.csv'});
+    a.click();
+    showToast('Exported!','success');
+  } catch(_) { showToast('Export failed.','error'); }
+}
+
+function buildPhrasebookFilter() {
+  const sel = document.getElementById('pb-filter');
+  if (!sel) return;
+  sel.innerHTML = '<option value="">All languages</option>' +
+    S.langs.map(l => `<option value="${l.code}">${l.flag} ${l.name}</option>`).join('');
+}
+
+/* ══════════════════════════════════════════════════════
+   HISTORY PAGE
+══════════════════════════════════════════════════════ */
+async function loadHistory() {
+  try {
+    const r = await fetch('/api/history');
+    S.histAll = await r.json();
+    S.histPage = 1;
+    renderHistory();
+  } catch(_) { showToast('Could not load history.','error'); }
+}
+
+function renderHistory() {
+  const total = S.histAll.length;
+  const empty = document.getElementById('hist-empty');
+  const wrap  = document.getElementById('hist-wrap');
+  const pag   = document.getElementById('hist-pag');
+
+  if (!total) {
+    empty.classList.remove('hidden'); wrap.classList.add('hidden'); pag.classList.add('hidden'); return;
+  }
+  empty.classList.add('hidden'); wrap.classList.remove('hidden');
+
+  const start = (S.histPage-1)*S.histPer;
+  const slice = S.histAll.slice(start, start+S.histPer);
+  const pages = Math.ceil(total/S.histPer);
+
+  document.getElementById('hist-body').innerHTML = slice.map(r => `
+    <tr>
+      <td>${fmtDate(r.timestamp)}</td>
+      <td><span class="lang-tag">${r.source_lang||'?'}</span></td>
+      <td><span class="lang-tag">${r.target_lang||'?'}</span></td>
+      <td class="txt-trunc" title="${esc(r.source_text||'')}">${esc(trunc(r.source_text||'',40))}</td>
+      <td class="txt-trunc" title="${esc(r.translated_text||'')}">${esc(trunc(r.translated_text||'',40))}</td>
+    </tr>`).join('');
+
+  document.getElementById('pg-info').textContent = `Page ${S.histPage} of ${pages} (${total} records)`;
+  document.getElementById('pg-prev').disabled = S.histPage <= 1;
+  document.getElementById('pg-next').disabled = S.histPage >= pages;
+  pag.classList.remove('hidden');
+}
+
+function changePage(d) {
+  const pages = Math.ceil(S.histAll.length/S.histPer);
+  S.histPage = Math.max(1, Math.min(S.histPage+d, pages));
+  renderHistory();
+}
+
+async function exportHistory() {
+  try {
+    const r = await fetch('/api/history/export');
+    if (!r.ok) { showToast('No history to export.','warn'); return; }
+    const a = Object.assign(document.createElement('a'),
+      {href:URL.createObjectURL(await r.blob()), download:'history.csv'});
+    a.click();
+    showToast('Exported!','success');
+  } catch(_) { showToast('Export failed.','error'); }
+}
+
+async function clearHistory() {
+  if (!confirm('Clear all history? This cannot be undone.')) return;
+  const r = await fetch('/api/history',{method:'DELETE'});
+  const d = await r.json();
+  if (d.success) { S.histAll=[]; renderHistory(); showToast('History cleared.','success'); }
+}
+
+/* ══════════════════════════════════════════════════════
+   SUMMARIZE PAGE
+══════════════════════════════════════════════════════ */
+async function doSummarize() {
+  const text = document.getElementById('sum-input').value.trim();
+  const btn  = document.getElementById('sum-btn');
+  const stat = document.getElementById('sum-status');
+  if (!text) { showToast('Please enter text.','warn'); return; }
+  btn.disabled=true; stat.textContent='Summarizing…';
+  document.getElementById('sum-results').classList.add('hidden');
+  try {
+    const r = await fetch('/api/summarize-translate',{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({text, target_lang: S.sumTgtLang})
+    });
+    const d = await r.json();
+    if (d.error) { showToast(d.message||'Summarization failed.','error'); stat.textContent=''; btn.disabled=false; return; }
+    document.getElementById('sum-stat').textContent =
+      `${d.original_word_count} words → ${d.summary_word_count} words (${d.reduction_percent}% shorter)`;
+    document.getElementById('sum-text').textContent = d.summary;
+    document.getElementById('sum-translated').textContent = d.translated_summary;
+    document.getElementById('sum-results').classList.remove('hidden');
+    stat.textContent = '✅ Done!';
+    showToast('Summary complete!','success');
+  } catch(_) {
+    showToast('Summarize failed. Check connection.','error');
+    stat.textContent = '';
+  }
+  btn.disabled=false;
+}
+
+/* ══════════════════════════════════════════════════════
+   UTILITIES
+══════════════════════════════════════════════════════ */
+function showToast(msg, type='info') {
+  const t = Object.assign(document.createElement('div'),
+    {className:`toast ${type}`, textContent: msg});
+  document.getElementById('toasts').appendChild(t);
+  setTimeout(()=>{ t.style.opacity='0'; t.style.transition='opacity .3s';
+    setTimeout(()=>t.remove(),350); }, 2500);
+}
+function trunc(s,n){ return s.length>n ? s.slice(0,n)+'…' : s; }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function fmtDate(ts){
+  try{
+    const d=new Date(ts.endsWith('Z')?ts:ts+'Z');
+    return d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  }catch(_){return ts;}
+}
+</script>
+</body>
+</html>

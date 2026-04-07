@@ -1,0 +1,61 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+*.whl
+
+# Virtual environments
+venv/
+env/
+.venv/
+ENV/
+path/
+
+# Environment variables
+.env
+.env.*
+*.env
+
+# IDE & Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Database (local SQLite)
+*.db
+*.sqlite
+*.sqlite3
+
+# Uploaded / generated files
+uploads/
+audio/
+translated_*.docx
+translated_*.txt
+translated_*.pdf
+
+# NLTK data (auto-downloaded at startup)
+nltk_data/
+
+# Logs
+*.log
+logs/
+
+# Jupyter / IPython
+.ipynb_checkpoints/
+*.ipynb
+
+# Distribution
+htmlcov/
+.coverage
+.pytest_cache/
+.mypy_cache/
